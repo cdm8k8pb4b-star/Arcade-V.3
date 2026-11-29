@@ -1248,7 +1248,30 @@ const JEUX = [
     nom: "Money Clicker", id: "code-money", type: "IDLE", cle: "mcbest", unite: " €",
     desc: "Clique sur la pièce, achète des améliorations et des générateurs, et bâtis ton empire.",
     img: `<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="m1" cx=".5" cy=".3" r=".9"><stop offset="0" stop-color="#1d5a3a"/><stop offset="1" stop-color="#0f2a1d"/></radialGradient><radialGradient id="m2" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#b87800"/></radialGradient></defs><rect width="300" height="150" fill="url(#m1)"/><circle cx="150" cy="75" r="52" fill="#a86a00"/><circle cx="150" cy="75" r="48" fill="url(#m2)"/><circle cx="150" cy="75" r="36" fill="none" stroke="#b87800" stroke-width="3"/><text x="150" y="95" text-anchor="middle" font-size="56" font-weight="900" font-family="Georgia,serif" fill="#a86a00">&#8364;</text><circle cx="55" cy="40" r="12" fill="#ffc928" stroke="#b87800" stroke-width="3"/><circle cx="250" cy="110" r="16" fill="#ffc928" stroke="#b87800" stroke-width="3"/></svg>`
-  }
+  },
+  {
+  nom: "Getting Over It",
+  id: "code-climb",
+  type: "PLATEFORME",
+  cle: "climbBest",
+  unite: " m",
+  desc: "Grimpe une montagne avec ton marteau. Attention aux chutes !",
+  img: `<svg viewBox="0 0 300 150">
+    <defs>
+      <linearGradient id="climbbg" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#294d78"/>
+        <stop offset="1" stop-color="#11182c"/>
+      </linearGradient>
+    </defs>
+    <rect width="300" height="150" fill="url(#climbbg)"/>
+    <path d="M0 150 L65 90 L110 115 L190 20 L300 110 L300 150Z" fill="#625b60"/>
+    <path d="M190 20 L220 55 L160 55Z" fill="#aaa0a0"/>
+    <circle cx="145" cy="111" r="13" fill="#d6b18a"/>
+    <path d="M120 133 Q145 95 170 133Z" fill="#343a48"/>
+    <path d="M150 110 L190 72" stroke="#d3a66e" stroke-width="7"/>
+    <rect x="179" y="58" width="27" height="12" rx="3" fill="#bbc6d8"/>
+  </svg>`
+},
 ];
 
 const grid = document.getElementById("grid");
