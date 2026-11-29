@@ -791,6 +791,302 @@ requestAnimationFrame(boucle);
 </html>
 </script>
 
+
+<!-- JEU 4 : CLIMB OVER IT -->
+<script type="text/plain" id="code-climb">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Climb Over It</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101323;font-family:system-ui;color:white;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;padding:16px;display:flex;justify-content:space-between;pointer-events:none;font-weight:900;text-shadow:0 2px 5px #000}
+#back{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#111b;color:white;border:1px solid #ffffff66;border-radius:20px;padding:10px 24px;font-weight:900}
+#menu{position:absolute;inset:0;background:#101323ee;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px}
+#menu h1{font-size:38px;margin:0;color:#ffca72}
+#menu p{line-height:1.6;color:#c5cce4}
+#start{padding:15px 40px;border:0;border-radius:15px;background:#ff9e43;color:#241509;font-size:19px;font-weight:900}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+ <span>🪓 CLIMB OVER IT</span>
+ <span id="height">0 m</span>
+</div>
+<button id="back">MENU</button>
+<div id="menu">
+ <h1>CLIMB OVER IT</h1>
+ <p>
+  Grimpe le plus haut possible avec ton marteau !<br><br>
+  🪓 Déplace ton doigt ou ta souris pour contrôler le marteau.<br>
+  🧲 Accroche-toi aux rochers pour te propulser.<br>
+  ⚠️ Attention aux chutes !<br>
+  🏆 Atteins le sommet pour gagner.
+ </p>
+ <button id="start">COMMENCER</button>
+</div>
+<script>
+const cv=document.getElementById("c"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let W,H,dpr,cam=0,playing=false,won=false;
+let best=0;
+try{best=+(localStorage.getItem("climbBest")||0)}catch(e){}
+
+function resize(){
+ dpr=Math.min(2,devicePixelRatio||1);
+ W=innerWidth;H=innerHeight;
+ cv.width=W*dpr;cv.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();addEventListener("resize",resize);
+
+const blocks=[
+ {x:-100,y:1280,w:850,h:300},
+ {x:250,y:1110,w:190,h:35},
+ {x:30,y:950,w:180,h:35},
+ {x:310,y:790,w:190,h:35},
+ {x:75,y:630,w:180,h:35},
+ {x:340,y:470,w:190,h:35},
+ {x:100,y:310,w:180,h:35},
+ {x:300,y:150,w:190,h:35},
+ {x:100,y:15,w:240,h:35},
+ {x:520,y:1060,w:110,h:25},
+ {x:-100,y:850,w:100,h:25},
+ {x:530,y:560,w:100,h:25},
+ {x:-100,y:400,w:100,h:25}
+];
+
+let p,hammer,grabbing=false,pointer={x:W/2,y:H/2};
+
+function reset(){
+ p={x:160,y:1235,vx:0,vy:0,r:25};
+ hammer={x:200,y:1190};
+ cam=0;won=false;grabbing=false;
+}
+
+function worldPointer(){
+ return{x:pointer.x,y:pointer.y+cam};
+}
+
+function nearestBlock(x,y){
+ let best=null,dist=Infinity;
+ for(const b of blocks){
+  const nx=Math.max(b.x,Math.min(x,b.x+b.w));
+  const ny=Math.max(b.y,Math.min(y,b.y+b.h));
+  const d=Math.hypot(x-nx,y-ny);
+  if(d<dist){dist=d;best={x:nx,y:ny,d};}
+ }
+ return dist<20?best:null;
+}
+
+function update(){
+ if(!playing)return;
+
+ const target=worldPointer();
+ hammer.x=target.x;hammer.y=target.y;
+
+ // Gravité
+ p.vy+=0.48;
+ p.vx*=0.992;p.vy*=0.992;
+
+ // Le marteau agit comme un levier
+ const dx=p.x-hammer.x;
+ const dy=p.y-hammer.y;
+ const distance=Math.hypot(dx,dy);
+
+ if(grabbing&&distance>25&&distance<190){
+  const contact=nearestBlock(hammer.x,hammer.y);
+  if(contact){
+   const force=Math.min(1.6,Math.max(0.35,(190-distance)/90));
+   p.vx+=dx/distance*force*1.9;
+   p.vy+=dy/distance*force*1.9;
+  }
+ }
+
+ // Limitation de vitesse
+ p.vx=Math.max(-13,Math.min(13,p.vx));
+ p.vy=Math.max(-15,Math.min(15,p.vy));
+
+ p.x+=p.vx;p.y+=p.vy;
+
+ // Collision avec les rochers
+ for(const b of blocks){
+  const nx=Math.max(b.x,Math.min(p.x,b.x+b.w));
+  const ny=Math.max(b.y,Math.min(p.y,b.y+b.h));
+  let dx=p.x-nx,dy=p.y-ny;
+  let d=Math.hypot(dx,dy);
+
+  if(d<p.r){
+   if(d<0.001){
+    const left=Math.abs(p.x-b.x);
+    const right=Math.abs(b.x+b.w-p.x);
+    const top=Math.abs(p.y-b.y);
+    const bottom=Math.abs(b.y+b.h-p.y);
+    const m=Math.min(left,right,top,bottom);
+    if(m===top){p.y=b.y-p.r;p.vy=Math.min(0,p.vy);}
+    else if(m===bottom){p.y=b.y+b.h+p.r;p.vy=Math.max(0,p.vy);}
+    else if(m===left){p.x=b.x-p.r;p.vx=Math.min(0,p.vx);}
+    else{p.x=b.x+b.w+p.r;p.vx=Math.max(0,p.vx);}
+   }else{
+    const push=p.r-d;
+    p.x+=dx/d*push;
+    p.y+=dy/d*push;
+    const vn=p.vx*dx/d+p.vy*dy/d;
+    if(vn<0){
+     p.vx-=vn*dx/d*1.15;
+     p.vy-=vn*dy/d*1.15;
+    }
+   }
+  }
+ }
+
+ // Limites du monde
+ p.x=Math.max(25,Math.min(650,p.x));
+
+ // Caméra dynamique
+ const wanted=p.y-H*0.60;
+ cam+=(wanted-cam)*0.09;
+
+ $("height").textContent=Math.max(0,Math.floor((1235-p.y)/10))+" m";
+
+ // Retour au départ après une très grosse chute
+ if(p.y>1450){
+  p.x=160;p.y=1235;p.vx=0;p.vy=0;
+  cam=0;grabbing=false;
+ }
+
+ // Sommet
+ if(p.y<0){
+  won=true;playing=false;
+  best=Math.max(best,Math.floor((1235-p.y)/10));
+  try{localStorage.setItem("climbBest",best)}catch(e){}
+  $("menu").innerHTML=
+   "<h1>🏆 VICTOIRE !</h1>"+
+   "<p>Tu as atteint le sommet !<br>Record : "+best+" m</p>"+
+   '<button id="start">RECOMMENCER</button>';
+  $("menu").style.display="flex";
+  $("start").onclick=()=>{reset();playing=true;$("menu").style.display="none";};
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#182c50");bg.addColorStop(1,"#080d20");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+ ctx.save();
+ ctx.translate(0,-cam);
+
+ // Décor
+ for(let i=0;i<30;i++){
+  const y=i*55;
+  ctx.fillStyle="#ffffff0b";
+  ctx.beginPath();ctx.arc((i*137)%700,y,20+(i%4)*8,0,Math.PI*2);ctx.fill();
+ }
+
+ // Rochers
+ for(const b of blocks){
+  ctx.fillStyle="#514d52";
+  ctx.fillRect(b.x,b.y,b.w,b.h);
+  ctx.fillStyle="#827b77";
+  ctx.fillRect(b.x,b.y,b.w,7);
+  ctx.fillStyle="#37343c";
+  ctx.fillRect(b.x,b.y+b.h-5,b.w,5);
+ }
+
+ // Sommet
+ ctx.fillStyle="#ffd166";
+ ctx.fillRect(100,-30,240,12);
+ ctx.font="bold 28px system-ui";
+ ctx.fillText("SOMMET 🏆",145,-55);
+
+ // Chaudron et personnage
+ ctx.save();
+ ctx.translate(p.x,p.y);
+ ctx.fillStyle="#252a35";
+ ctx.beginPath();
+ ctx.ellipse(0,8,27,25,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#4a5260";
+ ctx.beginPath();ctx.ellipse(0,-3,25,15,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#c1c8d8";ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle="#d6b18a";
+ ctx.beginPath();ctx.arc(0,-10,11,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+
+ // Marteau
+ const hx=hammer.x,hy=hammer.y;
+ ctx.strokeStyle="#d3a66e";ctx.lineWidth=8;
+ ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(p.x,p.y-8);ctx.lineTo(hx,hy);ctx.stroke();
+ ctx.fillStyle="#9aa3b5";
+ ctx.save();ctx.translate(hx,hy);
+ ctx.rotate(-0.3);
+ ctx.fillRect(-18,-8,36,16);
+ ctx.fillStyle="#d7dfed";
+ ctx.fillRect(-18,-8,9,16);
+ ctx.restore();
+
+ ctx.restore();
+
+ // Indication d'accroche
+ const contact=nearestBlock(hx,hy);
+ if(contact&&playing){
+  ctx.strokeStyle="#ffd166";
+  ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(hx,hy-cam,13,0,Math.PI*2);ctx.stroke();
+ }
+
+ if(!playing&&!won){
+  ctx.fillStyle="#fff";
+  ctx.font="bold 18px system-ui";
+  ctx.textAlign="center";
+  ctx.fillText("Déplace ton marteau pour grimper",W/2,H-100);
+ }
+}
+
+let last=0;
+function loop(t){
+ const dt=Math.min(2,(t-last)/16.67||1);last=t;
+ if(playing){
+  for(let i=0;i<dt;i++)update();
+ }
+ draw();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function setPointer(e){
+ const r=cv.getBoundingClientRect();
+ pointer.x=e.clientX-r.left;
+ pointer.y=e.clientY-r.top;
+}
+cv.addEventListener("pointerdown",e=>{
+ setPointer(e);grabbing=true;
+});
+cv.addEventListener("pointermove",setPointer);
+addEventListener("pointerup",()=>grabbing=false);
+addEventListener("pointercancel",()=>grabbing=false);
+
+$("start").onclick=()=>{
+ reset();playing=true;
+ $("menu").style.display="none";
+};
+$("back").onclick=()=>{
+ playing=false;grabbing=false;
+ parent.postMessage("arcade-menu","*");
+};
+</script>
+</body>
+</html>
+<\/script>
+</script>
+
 <!-- JEU 3 : MONEY CLICKER -->
 <script type="text/plain" id="code-money">
 <!DOCTYPE html>
