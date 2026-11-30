@@ -1734,14 +1734,36 @@ addEventListener('keydown',e=>{
  }else if(k==='m')muted=!muted;
  else if(k==='enter'||k===' '){audio();if(state==='title'||state==='gameover')newGame()}
 });
-let tx0=0,ty0=0;
-addEventListener('touchstart',e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY;audio();
+
+/* ----- Toucher / souris (correctif iPhone) ----- */
+let gx=0,gy=0,gOn=false,lastTouch=0;
+function gDown(x,y){
+ gx=x;gy=y;gOn=true;
+ try{window.focus()}catch(_){}
+ audio();
  if(state==='title'||state==='gameover')newGame();
- else if(state==='paused')state=prev},{passive:true});
-addEventListener('touchend',e=>{
- const dx=e.changedTouches[0].clientX-tx0,dy=e.changedTouches[0].clientY-ty0;
- if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
- if(Math.abs(dx)>Math.abs(dy))setDir(Math.sign(dx),0);else setDir(0,Math.sign(dy))},{passive:true});
+ else if(state==='paused')state=prev;
+}
+function gMove(x,y){
+ if(!gOn)return;
+ const dx=x-gx,dy=y-gy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+ if(Math.abs(dx)>Math.abs(dy))setDir(Math.sign(dx),0);else setDir(0,Math.sign(dy));
+ gx=x;gy=y;
+}
+const gUp=()=>{gOn=false};
+const NP={passive:false};
+document.addEventListener('touchstart',e=>{
+ lastTouch=Date.now();e.preventDefault();
+ const p=e.touches[0];gDown(p.clientX,p.clientY)},NP);
+document.addEventListener('touchmove',e=>{
+ e.preventDefault();const p=e.touches[0];gMove(p.clientX,p.clientY)},NP);
+document.addEventListener('touchend',gUp);
+document.addEventListener('touchcancel',gUp);
+document.addEventListener('mousedown',e=>{if(Date.now()-lastTouch<700)return;gDown(e.clientX,e.clientY)});
+document.addEventListener('mousemove',e=>{if(Date.now()-lastTouch<700)return;gMove(e.clientX,e.clientY)});
+document.addEventListener('mouseup',gUp);
+
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){prev='play';state='paused'}});
 
 /* ====== DEMARRAGE ====== */
