@@ -1905,8 +1905,8 @@ function faireIcone() {
   x.fillStyle = "#20f0ff"; x.fillText("ARCADE", 90, 147);
   document.getElementById("icone").href = c.toDataURL("image/png");
 }
-faireIcone();
-}
+const l = document.getElementById("icone");
+if (l) l.href = c.toDataURL("image/png");
 
 function ouvrir(j) {
   if (j.lien) { location.href = j.lien; return; }
