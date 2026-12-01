@@ -1869,17 +1869,43 @@ function construire() {
     a.className = "card";
     a.innerHTML = (j.img || '<svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#232a63"/></svg>') +
       '<div class="info"><div class="row"><span class="name"></span><span class="tag"></span></div>' +
-      '<p class="desc"></p><div class="foot"><span class="rec"></span><span class="play">JOUER</span></div></div>';
+      '<p class="desc"></p><div class="foot"><span class="rec"></span><span class="play">▶ START</span></div></div>';
     a.querySelector(".name").textContent = j.nom;
     a.querySelector(".tag").textContent = j.type;
     a.querySelector(".desc").textContent = j.desc;
-    a.querySelector(".rec").textContent = rec > 0 ? "Record : " + rec + j.unite : "Pas encore joué";
+    a.querySelector(".rec").textContent = rec > 0
+      ? "HI " + String(rec).padStart(6, "0") + j.unite : "NO DATA";
     a.onclick = () => ouvrir(j);
     grid.appendChild(a);
   });
+  const p2 = n => String(n).padStart(2, "0");
   document.getElementById("stats").innerHTML =
-    '<div class="stat"><b>' + JEUX.length + '</b><small>JEUX</small></div>' +
-    '<div class="stat"><b>' + total + '</b><small>JOUÉS</small></div>';
+    '<div class="stat"><b>' + p2(JEUX.length) + '</b><small>JEUX</small></div>' +
+    '<div class="stat"><b>' + p2(total) + '</b><small>JOUÉS</small></div>';
+}
+
+/* Icône d'écran d'accueil rétro, dessinée au lancement */
+function faireIcone() {
+  const c = document.createElement("canvas"); c.width = c.height = 180;
+  const x = c.getContext("2d");
+  let g = x.createLinearGradient(0, 0, 0, 180);
+  g.addColorStop(0, "#0b0220"); g.addColorStop(1, "#4a0f6e");
+  x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+  g = x.createLinearGradient(0, 30, 0, 110);
+  g.addColorStop(0, "#ffe600"); g.addColorStop(1, "#ff2bd6");
+  x.fillStyle = g; x.beginPath(); x.arc(90, 82, 50, Math.PI, 0); x.fill();
+  x.fillStyle = "#1b0640";
+  for (let i = 0; i < 4; i++) x.fillRect(30, 70 + i * 9, 120, 3 + i);
+  x.fillStyle = "#0b0220"; x.fillRect(0, 108, 180, 72);
+  x.strokeStyle = "#ff2bd6"; x.lineWidth = 2;
+  for (let i = -6; i <= 6; i++) { x.beginPath(); x.moveTo(90 + i * 8, 108); x.lineTo(90 + i * 40, 180); x.stroke(); }
+  for (let i = 0; i < 4; i++) { const y = 112 + i * i * 4.5 + i * 4; x.beginPath(); x.moveTo(0, y); x.lineTo(180, y); x.stroke(); }
+  x.fillStyle = "#ff2bd6"; x.font = "900 italic 30px 'Courier New',monospace"; x.textAlign = "center";
+  x.fillText("ARCADE", 93, 150);
+  x.fillStyle = "#20f0ff"; x.fillText("ARCADE", 90, 147);
+  document.getElementById("icone").href = c.toDataURL("image/png");
+}
+faireIcone();
 }
 
 function ouvrir(j) {
