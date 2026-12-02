@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Arcade">
 <meta name="theme-color" content="#0d1030">
+<link rel="apple-touch-icon" id="icone" href="">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#20f0ff;--ma:#ff2bd6;--ye:#ffe600;--gr:#5dff8a;--bg:#0b0220;--mono:"Courier New",ui-monospace,monospace}
@@ -1903,15 +1904,20 @@ function faireIcone() {
   x.fillStyle = "#ff2bd6"; x.font = "900 italic 30px 'Courier New',monospace"; x.textAlign = "center";
   x.fillText("ARCADE", 93, 150);
   x.fillStyle = "#20f0ff"; x.fillText("ARCADE", 90, 147);
-  document.getElementById("icone").href = c.toDataURL("image/png");
+  const lien = document.getElementById("icone");
+  if (lien) lien.href = c.toDataURL("image/png");
 }
-faireIcone();
 construire();
+try { faireIcone(); } catch (e) { console.error(e); }
  
 function ouvrir(j) {
   if (j.lien) { location.href = j.lien; return; }
-  const code = document.getElementById(j.id).textContent
+  const src = document.getElementById(j.id);
+  if (!src) { console.error("Script introuvable :", j.id); return; }
+  const code = src.textContent
     .replace(/<\\\/script>/g, "<" + "/script>").trim();
+  const ancien = zoneJeu.querySelector("iframe");
+  if (ancien) ancien.remove();
   const f = document.createElement("iframe");
   f.srcdoc = code;
   zoneJeu.appendChild(f);
@@ -1925,6 +1931,5 @@ function fermer() {
   construire();
 }
 document.getElementById("retour").onclick = fermer;
-construire();
 </script>
 </body></html>
